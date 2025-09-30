@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgenticAI Nexus</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-light: #6366f1;
+            --primary-dark: #4338ca;
+            --secondary: #10b981;
+            --secondary-light: #34d399;
+            --secondary-dark: #059669;
+            --bg-dark: #1e293b;
+            --bg-light: #f8fafc;
+            --text-dark: #0f172a;
+            --text-light: #f8fafc;
+            --gray-100: #f1f5f9;
+            --gray-200: #e2e8f0;
+            --gray-300: #cbd5e1;
+            --gray-500: #64748b;
+            --gray-700: #334155;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --info: #3b82f6;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        body {
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: var(--text-light);
+        }
+
+        /* Welcome Screen */
+        .welcome-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            z-index: 1000;
+            transition: opacity 0.5s, transform 0.5s;
+        }
+
+        .welcome-screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(-20px);
+        }
+
+        .welcome-title {
+            font-size: 3.5rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            text-align: center;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .welcome-subtitle {
+            font-size: 1.2rem;
+            margin-bottom: 3rem;
+            max-width: 600px;
+            text-align: center;
+            opacity: 0.9;
+        }
+
+        .enter-button {
+            padding: 1rem 2.5rem;
+            font-size: 1.2rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 50px;
+            background-color: var(--secondary);
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            transition: transform 0.2s, box-shadow 0.2s, background-color 0.3s;
+        }
+
+        .enter-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+            background-color: var(--secondary-light);
+        }
+
+        .enter-button:active {
+            transform: translateY(0);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Main App Container */
+        .app-container {
+            display: none;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        .app-container.visible {
+            display: flex;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 20%;
+            min-width: 250px;
+            height: 100%;
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .sidebar-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .sidebar-header h2 {
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        .sidebar-logo {
+            width: 32px;
+            height: 32px;
+            background-color: var(--secondary);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        .agent-categories {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0.5rem 0;
+        }
+
+        .category {
+            margin-bottom: 0.25rem;
+        }
+
+        .category-header {
+            padding: 0.75rem 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            user-select: none;
+            transition: background-color 0.2s;
+        }
+
+        .category-header:hover {
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+
+        .category-header.active {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .category-title {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+
+        .category-icon {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            background-color: var(--primary-light);
+            color: white;
+            font-size: 0.9rem;
+        }
+
+        .category-arrow {
+            transition: transform 0.3s;
+        }
+
+        .category-arrow.rotated {
+            transform: rotate(90deg);
+        }
+
+        .agent-items {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+            background-color: rgba(0, 0, 0, 0.1);
+        }
+
+        .agent-items.expanded {
+            max-height: 500px;
+        }
+
+        .agent-item {
+            padding: 0.75rem 1.5rem 0.75rem 3rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            font-size: 0.9rem;
+        }
+
+        .agent-item:hover {
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+
+        .agent-item.active {
+            background-color: rgba(255, 255, 255, 0.1);
+            border-left: 3px solid var(--secondary);
+        }
+
+        .agent-icon {
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            background-color: var(--secondary);
+            color: white;
+            font-size: 0.7rem;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            height: 100%;
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .content-header {
+            padding: 1.25rem 2rem;
+            border-bottom: 1px solid var(--gray-200);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background-color: white;
+        }
+
+        .agent-title {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .agent-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: var(--secondary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        .agent-status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+            color: var(--gray-500);
+        }
+
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: var(--success);
+        }
+
+        .status-indicator.busy {
+            background-color: var(--warning);
+        }
+
+        .status-indicator.offline {
+            background-color: var(--danger);
+        }
+
+        /* Chat Area */
+        .chat-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .chat-history {
+            flex: 1;
+            padding: 1.5rem 2rem;
+            overflow-y: auto;
+            background-color: var(--bg-light);
+        }
+
+        .message {
+            margin-bottom: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            max-width: 80%;
+        }
+
+        .message.user {
+            align-items: flex-end;
+            margin-left: auto;
+        }
+
+        .message.agent {
+            align-items: flex-start;
+            margin-right: auto;
+        }
+
+        .message-bubble {
+            padding: 0.75rem 1.25rem;
+            border-radius: 1rem;
+            margin-bottom: 0.25rem;
+            position: relative;
+            word-wrap: break-word;
+            line-height: 1.4;
+        }
+
+        .message.user .message-bubble {
+            background-color: var(--primary);
+            color: white;
+            border-bottom-right-radius: 0.25rem;
+        }
+
+        .message.agent .message-bubble {
+            background-color: var(--gray-100);
+            color: var(--text-dark);
+            border-bottom-left-radius: 0.25rem;
+        }
+
+        .message-time {
+            font-size: 0.75rem;
+            color: var(--gray-500);
+            margin-top: 0.25rem;
+        }
+
+        .typing-indicator {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 1.25rem;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .typing-indicator.visible {
+            opacity: 1;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--gray-500);
+            animation: typingAnimation 1.4s infinite ease-in-out;
+        }
+
+        .typing-dot:nth-child(1) {
+            animation-delay: 0s;
+        }
+
+        .typing-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typingAnimation {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-5px); }
+        }
+
+        /* Input Area */
+        .input-area {
+            padding: 1rem 2rem;
+            border-top: 1px solid var(--gray-200);
+            background-color: white;
+        }
+
+        .input-container {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .message-input {
+            flex: 1;
+            padding: 0.75rem 1.25rem;
+            border: 1px solid var(--gray-200);
+            border-radius: 1.5rem;
+            outline: none;
+            font-size: 0.95rem;
+            resize: none;
+            max-height: 120px;
+            transition: border-color 0.2s;
+        }
+
+        .message-input:focus {
+            border-color: var(--primary);
+        }
+
+        .send-button {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.2s;
+        }
+
+        .send-button:hover {
+            background-color: var(--primary-light);
+            transform: scale(1.05);
+        }
+
+        .send-button:active {
+            transform: scale(0.95);
+        }
+
+        .attachment-button {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: transparent;
+            color: var(--gray-500);
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background-color 0.2s, color 0.2s;
+        }
+
+        .attachment-button:hover {
+            background-color: var(--gray-100);
+            color: var(--primary);
+        }
+
+        /* Agent Actions */
+        .agent-actions {
+            padding: 0.75rem 2rem;
+            background-color: var(--gray-100);
+            display: flex;
+            gap: 0.75rem;
+            overflow-x: auto;
+        }
+
+        .action-button {
+            padding: 0.5rem 1rem;
+            border-radius: 1.5rem;
+            background-color: white;
+            color: var(--primary);
+            border: 1px solid var(--gray-200);
+            font-size: 0.85rem;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: background-color 0.2s, border-color 0.2s;
+        }
+
+        .action-button:hover {
+            background-color: var(--primary-light);
+            color: white;
+            border-color: var(--primary-light);
+        }
+
+        .action-button.primary {
+            background-color: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .action-button.primary:hover {
+            background-color: var(--primary-dark);
+            border-color: var(--primary-dark);
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            height: 4px;
+            width: 100%;
+            background-color: var(--gray-200);
+            position: relative;
+            overflow: hidden;
+            display: none;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background-color: var(--secondary);
+            transition: width 0.3s ease;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .app-container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                height: auto;
+                max-height: 60vh;
+            }
+
+            .main-content {
+                width: 100%;
+            }
+
+            .welcome-title {
+                font-size: 2.5rem;
+            }
+
+            .welcome-subtitle {
+                font-size: 1rem;
+                padding: 0 1rem;
+            }
+
+            .message {
+                max-width: 90%;
+            }
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--primary-light);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--primary);
+        }
+    </style>
+</head>
+<body>
+    <!-- Welcome Screen -->
+    <div class="welcome-screen" id="welcomeScreen">
+        <h1 class="welcome-title">AgenticAI Nexus</h1>
+        <p class="welcome-subtitle">The future of automated testing powered by intelligent agents</p>
+        <button class="enter-button" id="enterButton">Enter Agentic AI</button>
+    </div>
+
+    <!-- Main App Container -->
+    <div class="app-container" id="appContainer">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">AI</div>
+                <h2>Agent Categories</h2>
+            </div>
+            <div class="agent-categories" id="agentCategories">
+                <!-- Categories will be populated by JavaScript -->
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <div class="content-header">
+                <div class="agent-title">
+                    <div class="agent-avatar" id="agentAvatar">AI</div>
+                    <span id="agentName">Select an Agent</span>
+                </div>
+                <div class="agent-status">
+                    <div class="status-indicator" id="statusIndicator"></div>
+                    <span id="statusText">Select an agent</span>
+                </div>
+            </div>
+
+            <div class="progress-container" id="progressContainer">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+
+            <div class="chat-container">
+                <div class="chat-history" id="chatHistory">
+                    <!-- Messages will be populated here -->
+                </div>
+
+                <div class="agent-actions" id="agentActions">
+                    <!-- Action buttons will be populated here -->
+                </div>
+
+                <div class="input-area">
+                    <div class="input-container">
+                        <button class="attachment-button" id="attachmentButton">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
+                            </svg>
+                        </button>
+                        <textarea class="message-input" id="messageInput" placeholder="Type your message here..." rows="1"></textarea>
+                        <button class="send-button" id="sendButton">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <line x1="22" y1="2" x2="11" y2="13"></line>
+                                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Agent Data
+        const agents = {
+            "Test Case Generation": [
+                { id: "tc1", name: "Unit Test Generator", icon: "U", description: "Creates comprehensive unit test cases" },
+                { id: "tc2", name: "Integration Test Generator", icon: "I", description: "Generates integration test scenarios" },
+                { id: "tc3", name: "E2E Test Designer", icon: "E", description: "Designs end-to-end test flows" }
+            ],
+            "Test Execution": [
+                { id: "te1", name: "Automated Test Runner", icon: "R", description: "Executes automated test suites" },
+                { id: "te2", name: "Performance Tester", icon: "P", description: "Runs performance and load tests" },
+                { id: "te3", name: "Security Scanner", icon: "S", description: "Executes security vulnerability scans" }
+            ],
+            "Test Data": [
+                { id: "td1", name: "Data Generator", icon: "G", description: "Creates realistic test data" },
+                { id: "td2", name: "Data Masker", icon: "M", description: "Anonymizes sensitive test data" },
+                { id: "td3", name: "Data Validator", icon: "V", description: "Validates test data quality" }
+            ],
+            "Test Environment": [
+                { id: "env1", name: "Environment Provisioner", icon: "P", description: "Sets up test environments" },
+                { id: "env2", name: "Container Manager", icon: "C", description: "Manages test containers" },
+                { id: "env3", name: "Infra Monitor", icon: "M", description: "Monitors test infrastructure" }
+            ],
+            "Analysis & Debugging": [
+                { id: "ad1", name: "Failure Analyzer", icon: "A", description: "Analyzes test failures" },
+                { id: "ad2", name: "Root Cause Finder", icon: "R", description: "Identifies failure root causes" },
+                { id: "ad3", name: "Flaky Test Detector", icon: "F", description: "Detects inconsistent tests" }
+            ],
+            "Maintenance": [
+                { id: "m1", name: "Test Optimizer", icon: "O", description: "Optimizes test suites" },
+                { id: "m2", name: "Test Refactoring", icon: "R", description: "Improves test code quality" },
+                { id: "m3", name: "Test Updater", icon: "U", description: "Updates tests for code changes" }
+            ],
+            "Reporting": [
+                { id: "r1", name: "Test Reporter", icon: "R", description: "Generates test execution reports" },
+                { id: "r2", name: "Coverage Visualizer", icon: "C", description: "Visualizes test coverage" },
+                { id: "r3", name: "Trend Analyzer", icon: "T", description: "Analyzes test trends over time" }
+            ]
+        };
+
+        // Chat history storage
+        let chatHistory = {};
+        let currentAgent = null;
+        let isTyping = false;
+
+        // DOM Elements
+        const welcomeScreen = document.getElementById('welcomeScreen');
+        const appContainer = document.getElementById('appContainer');
+        const enterButton = document.getElementById('enterButton');
+        const agentCategories = document.getElementById('agentCategories');
+        const chatHistoryElement = document.getElementById('chatHistory');
+        const messageInput = document.getElementById('messageInput');
+        const sendButton = document.getElementById('sendButton');
+        const agentAvatar = document.getElementById('agentAvatar');
+        const agentName = document.getElementById('agentName');
+        const statusIndicator = document.getElementById('statusIndicator');
+        const statusText = document.getElementById('statusText');
+        const agentActions = document.getElementById('agentActions');
+        const progressContainer = document.getElementById('progressContainer');
+        const progressBar = document.getElementById('progressBar');
+
+        // Initialize the app
+        function initApp() {
+            // Load chat history from localStorage
+            const savedHistory = localStorage.getItem('agenticAI_chatHistory');
+            if (savedHistory) {
+                chatHistory = JSON.parse(savedHistory);
+            }
+
+            // Populate agent categories
+            Object.keys(agents).forEach(category => {
+                const categoryElement = createCategoryElement(category);
+                agentCategories.appendChild(categoryElement);
+            });
+
+            // Set up event listeners
+            enterButton.addEventListener('click', enterApp);
+            messageInput.addEventListener('keydown', handleKeyDown);
+            sendButton.addEventListener('click', sendMessage);
+            messageInput.addEventListener('input', adjustTextareaHeight);
+
+            // Initialize all agents in chat history if they don't exist
+            Object.values(agents).forEach(agentGroup => {
+                agentGroup.forEach(agent => {
+                    if (!chatHistory[agent.id]) {
+                        chatHistory[agent.id] = [
+                            {
+                                sender: 'agent',
+                                text: `Hello! I'm the ${agent.name} Agent. How can I assist you with ${agent.description.toLowerCase()}?`,
+                                time: new Date().toISOString()
+                            }
+                        ];
+                    }
+                });
+            });
+
+            // Save initial chat history
+            saveChatHistory();
+        }
+
+        // Create category element
+        function createCategoryElement(categoryName) {
+            const categoryElement = document.createElement('div');
+            categoryElement.className = 'category';
+
+            const header = document.createElement('div');
+            header.className = 'category-header';
+            header.addEventListener('click', () => toggleCategory(header, items));
+
+            const title = document.createElement('div');
+            title.className = 'category-title';
+
+            const icon = document.createElement('div');
+            icon.className = 'category-icon';
+            icon.textContent = categoryName.charAt(0);
+
+            const titleText = document.createTextNode(categoryName);
+
+            const arrow = document.createElement('div');
+            arrow.className = 'category-arrow';
+            arrow.innerHTML = '&#x25B6;';
+
+            title.appendChild(icon);
+            title.appendChild(titleText);
+            header.appendChild(title);
+            header.appendChild(arrow);
+
+            const items = document.createElement('div');
+            items.className = 'agent-items';
+
+            agents[categoryName].forEach(agent => {
+                const agentItem = document.createElement('div');
+                agentItem.className = 'agent-item';
+                agentItem.dataset.agentId = agent.id;
+
+                const agentIcon = document.createElement('div');
+                agentIcon.className = 'agent-icon';
+                agentIcon.textContent = agent.icon;
+
+                const agentName = document.createTextNode(agent.name);
+
+                agentItem.appendChild(agentIcon);
+                agentItem.appendChild(agentName);
+                agentItem.addEventListener('click', () => selectAgent(agent));
+
+                items.appendChild(agentItem);
+            });
+
+            categoryElement.appendChild(header);
+            categoryElement.appendChild(items);
+
+            return categoryElement;
+        }
+
+        // Toggle category expansion
+        function toggleCategory(header, items) {
+            header.classList.toggle('active');
+            const arrow = header.querySelector('.category-arrow');
+            arrow.classList.toggle('rotated');
+            items.classList.toggle('expanded');
+        }
+
+        // Select an agent
+        function selectAgent(agent) {
+            // Update active states
+            document.querySelectorAll('.agent-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            document.querySelector(`.agent-item[data-agent-id="${agent.id}"]`).classList.add('active');
+
+            // Update current agent
+            currentAgent = agent;
+
+            // Update UI
+            agentAvatar.textContent = agent.icon;
+            agentName.textContent = agent.name;
+            statusIndicator.className = 'status-indicator';
+            statusText.textContent = 'Online and ready';
+
+            // Load chat history
+            loadChatHistory(agent.id);
+
+            // Update agent actions
+            updateAgentActions(agent.id);
+        }
+
+        // Load chat history for an agent
+        function loadChatHistory(agentId) {
+            chatHistoryElement.innerHTML = '';
+
+            if (!chatHistory[agentId]) {
+                chatHistory[agentId] = [
+                    {
+                        sender: 'agent',
+                        text: `Hello! I'm the ${currentAgent.name} Agent. How can I assist you with ${currentAgent.description.toLowerCase()}?`,
+                        time: new Date().toISOString()
+                    }
+                ];
+            }
+
+            chatHistory[agentId].forEach(message => {
+                addMessageToChat(message.sender, message.text, message.time, false);
+            });
+
+            // Scroll to bottom
+            setTimeout(() => {
+                chatHistoryElement.scrollTop = chatHistoryElement.scrollHeight;
+            }, 50);
+        }
+
+        // Add message to chat
+        function addMessageToChat(sender, text, time, saveToHistory = true) {
+            const messageElement = document.createElement('div');
+            messageElement.className = `message ${sender}`;
+
+            const bubble = document.createElement('div');
+            bubble.className = 'message-bubble';
+            bubble.textContent = text;
+
+            const timeElement = document.createElement('div');
+            timeElement.className = 'message-time';
+            timeElement.textContent = formatTime(time);
+
+            messageElement.appendChild(bubble);
+            messageElement.appendChild(timeElement);
+
+            // Add typing indicator if needed
+            if (isTyping) {
+                const typingIndicator = document.querySelector('.typing-indicator');
+                if (typingIndicator) {
+                    chatHistoryElement.removeChild(typingIndicator);
+                }
+                isTyping = false;
+            }
+
+            chatHistoryElement.appendChild(messageElement);
+
+            // Scroll to bottom
+            setTimeout(() => {
+                chatHistoryElement.scrollTop = chatHistoryElement.scrollHeight;
+            }, 50);
+
+            // Save to history if needed
+            if (saveToHistory && currentAgent) {
+                chatHistory[currentAgent.id].push({
+                    sender,
+                    text,
+                    time: time || new Date().toISOString()
+                });
+                saveChatHistory();
+            }
+        }
+
+        // Show typing indicator
+        function showTypingIndicator() {
+            if (isTyping) return;
+
+            isTyping = true;
+            
+            const typingElement = document.createElement('div');
+            typingElement.className = 'typing-indicator';
+            
+            const avatar = document.createElement('div');
+            avatar.className = 'agent-avatar';
+            avatar.style.width = '30px';
+            avatar.style.height = '30px';
+            avatar.style.fontSize = '0.8rem';
+            avatar.textContent = currentAgent.icon;
+            
+            const dots = document.createElement('div');
+            dots.className = 'typing-dots';
+            
+            for (let i = 0; i < 3; i++) {
+                const dot = document.createElement('div');
+                dot.className = 'typing-dot';
+                dots.appendChild(dot);
+            }
+            
+            typingElement.appendChild(avatar);
+            typingElement.appendChild(dots);
+            
+            chatHistoryElement.appendChild(typingElement);
+            
+            // Scroll to bottom
+            setTimeout(() => {
+                chatHistoryElement.scrollTop = chatHistoryElement.scrollHeight;
+            }, 50);
+        }
+
+        // Update agent-specific actions
+        function updateAgentActions(agentId) {
+            agentActions.innerHTML = '';
+            
+            // Common actions
+            const commonActions = [
+                { text: 'Explain capabilities', action: 'explain' },
+                { text: 'Show examples', action: 'examples' },
+                { text: 'Recent activity', action: 'activity' }
+            ];
+            
+            // Agent-specific actions
+            let specificActions = [];
+            if (agentId.startsWith('tc')) {
+                specificActions = [
+                    { text: 'Generate test cases', action: 'generate', primary: true },
+                    { text: 'Review test coverage', action: 'coverage' }
+                ];
+            } else if (agentId.startsWith('te')) {
+                specificActions = [
+                    { text: 'Run tests', action: 'run', primary: true },
+                    { text: 'Schedule execution', action: 'schedule' }
+                ];
+            } else if (agentId.startsWith('td')) {
+                specificActions = [
+                    { text: 'Generate data', action: 'generate', primary: true },
+                    { text: 'Validate data', action: 'validate' }
+                ];
+            } else if (agentId.startsWith('env')) {
+                specificActions = [
+                    { text: 'Provision env', action: 'provision', primary: true },
+                    { text: 'Check status', action: 'status' }
+                ];
+            } else if (agentId.startsWith('ad')) {
+                specificActions = [
+                    { text: 'Analyze failure', action: 'analyze', primary: true },
+                    { text: 'Suggest fix', action: 'fix' }
+                ];
+            } else if (agentId.startsWith('m')) {
+                specificActions = [
+                    { text: 'Optimize tests', action: 'optimize', primary: true },
+                    { text: 'Refactor code', action: 'refactor' }
+                ];
+            } else if (agentId.startsWith('r')) {
+                specificActions = [
+                    { text: 'Generate report', action: 'report', primary: true },
+                    { text: 'Visualize data', action: 'visualize' }
+                ];
+            }
+            
+            // Combine and add actions
+            [...specificActions, ...commonActions].forEach(action => {
+                const button = document.createElement('button');
+                button.className = `action-button ${action.primary ? 'primary' : ''}`;
+                button.textContent = action.text;
+                button.addEventListener('click', () => handleAction(action.action));
+                agentActions.appendChild(button);
+            });
+        }
+
+        // Handle agent actions
+        function handleAction(action) {
+            if (!currentAgent) return;
+            
+            let message = '';
+            let agentResponse = '';
+            
+            switch (action) {
+                case 'explain':
+                    message = `Can you explain what the ${currentAgent.name} can do?`;
+                    agentResponse = `Certainly! The ${currentAgent.name} Agent specializes in ${currentAgent.description.toLowerCase()}. I can help you with various tasks related to this area. What specifically would you like to know?`;
+                    break;
+                case 'examples':
+                    message = 'Can you show me some examples?';
+                    agentResponse = `Here are some examples of what I can do:\n1. ${getRandomExample(currentAgent.id, 1)}\n2. ${getRandomExample(currentAgent.id, 2)}\n3. ${getRandomExample(currentAgent.id, 3)}\nWould you like me to elaborate on any of these?`;
+                    break;
+                case 'generate':
+                    if (currentAgent.id.startsWith('tc')) {
+                        message = 'Please generate some test cases';
+                        agentResponse = 'I can generate test cases for you. First, please provide me with some details about the component or function you want to test, including its purpose and key functionalities.';
+                    } else if (currentAgent.id.startsWith('td')) {
+                        message = 'Please generate test data';
+                        agentResponse = 'I can create realistic test data for your needs. Please specify the data model or schema you need, along with any special requirements for the test data.';
+                    }
+                    break;
+                case 'run':
+                    message = 'Run the test suite';
+                    agentResponse = 'I can execute the test suite for you. Would you like to run all tests or a specific subset? Also, please specify any special execution parameters if needed.';
+                    break;
+                default:
+                    message = `Action: ${action}`;
+                    agentResponse = `I can help you with ${action}. Please provide more details about what you need.`;
+            }
+            
+            // Add user message
+            addMessageToChat('user', message);
+            
+            // Simulate agent typing
+            showTypingIndicator();
+            
+            // Add agent response after delay
+            setTimeout(() => {
+                addMessageToChat('agent', agentResponse);
+            }, 1500);
+        }
+
+        // Get random example based on agent type
+        function getRandomExample(agentId, index) {
+            const examples = {
+                tc1: [
+                    'Creating unit tests for a login function',
+                    'Generating test cases for boundary conditions',
+                    'Writing mocks for external dependencies'
+                ],
+                tc2: [
+                    'Designing API integration tests',
+                    'Creating service interaction tests',
+                    'Generating database integration scenarios'
+                ],
+                tc3: [
+                    'Designing user journey tests',
+                    'Creating cross-system workflow tests',
+                    'Generating full application scenario tests'
+                ],
+                te1: [
+                    'Running the CI test suite',
+                    'Executing smoke tests',
+                    'Running regression tests'
+                ],
+                te2: [
+                    'Conducting load testing',
+                    'Running stress tests',
+                    'Executing endurance tests'
+                ],
+                te3: [
+                    'Scanning for SQL injection vulnerabilities',
+                    'Checking for XSS vulnerabilities',
+                    'Testing for CSRF protection'
+                ],
+                // ... more examples for other agents
+                default: [
+                    'Example operation 1',
+                    'Sample workflow 2',
+                    'Demonstration scenario 3'
+                ]
+            };
+            
+            const agentExamples = examples[agentId] || examples.default;
+            return agentExamples[index % agentExamples.length];
+        }
+
+        // Send message
+        function sendMessage() {
+            const message = messageInput.value.trim();
+            if (!message || !currentAgent) return;
+            
+            // Add user message
+            addMessageToChat('user', message);
+            
+            // Clear input
+            messageInput.value = '';
+            adjustTextareaHeight();
+            
+            // Show typing indicator
+            showTypingIndicator();
+            
+            // Simulate processing
+            showProgressBar();
+            
+            // Generate agent response after delay
+            setTimeout(() => {
+                hideProgressBar();
+                
+                const response = generateAgentResponse(message);
+                addMessageToChat('agent', response);
+            }, 2000);
+        }
+
+        // Generate agent response
+        function generateAgentResponse(message) {
+            const lowerMessage = message.toLowerCase();
+            const responses = [
+                `I understand you're asking about "${message}". As the ${currentAgent.name} Agent, I can help with that.`,
+                `Regarding "${message}", the ${currentAgent.name} Agent can assist with ${currentAgent.description.toLowerCase()}.`,
+                `For "${message}", here's what I can tell you...`,
+                `Interesting question about "${message}". Let me provide some insights...`,
+                `The ${currentAgent.name} Agent has specific capabilities for "${message}".`,
+                `Let me analyze your request about "${message}" and provide a detailed response.`
+            ];
+            
+            // Check for specific keywords
+            if (lowerMessage.includes('test case') || lowerMessage.includes('scenario')) {
+                return `For creating test cases, I recommend following these steps:\n1. Identify the test objectives\n2. Define input values\n3. Determine expected outcomes\n4. Consider edge cases\nWould you like me to generate specific test cases for you?`;
+            } else if (lowerMessage.includes('run') || lowerMessage.includes('execute')) {
+                return `I can help execute tests. Please specify:\n1. Test suite or specific tests\n2. Environment requirements\n3. Any special parameters\nWould you like to proceed with execution?`;
+            } else if (lowerMessage.includes('data') || lowerMessage.includes('dataset')) {
+                return `For test data needs, I can:\n1. Generate synthetic data\n2. Mask sensitive information\n3. Validate data quality\nWhat specific data requirements do you have?`;
+            } else if (lowerMessage.includes('environment') || lowerMessage.includes('infra')) {
+                return `Regarding test environments, I can assist with:\n1. Provisioning resources\n2. Configuration management\n3. Environment monitoring\nWhat environment setup do you need?`;
+            } else if (lowerMessage.includes('bug') || lowerMessage.includes('fix')) {
+                return `For analysis and debugging, I can:\n1. Analyze failure patterns\n2. Identify root causes\n3. Suggest potential fixes\nCan you share the error details?`;
+            } else if (lowerMessage.includes('report') || lowerMessage.includes('result')) {
+                return `For reporting, I can generate:\n1. Test execution summaries\n2. Coverage reports\n3. Trend analysis\nWhat type of report would you like?`;
+            }
+            
+            // Default response
+            return responses[Math.floor(Math.random() * responses.length)];
+        }
+
+        // Show progress bar
+        function showProgressBar() {
+            progressContainer.style.display = 'block';
+            progressBar.style.width = '0%';
+            
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += Math.random() * 10;
+                if (progress >= 100) {
+                    progress = 100;
+                    clearInterval(interval);
+                }
+                progressBar.style.width = `${progress}%`;
+            }, 200);
+        }
+
+        // Hide progress bar
+        function hideProgressBar() {
+            progressBar.style.width = '100%';
+            setTimeout(() => {
+                progressContainer.style.display = 'none';
+            }, 500);
+        }
+
+        // Handle Enter key in textarea
+        function handleKeyDown(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        }
+
+        // Adjust textarea height
+        function adjustTextareaHeight() {
+            messageInput.style.height = 'auto';
+            messageInput.style.height = `${Math.min(messageInput.scrollHeight, 120)}px`;
+        }
+
+        // Format time for display
+        function formatTime(isoString) {
+            const date = new Date(isoString);
+            return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+
+        // Save chat history to localStorage
+        function saveChatHistory() {
+            localStorage.setItem('agenticAI_chatHistory', JSON.stringify(chatHistory));
+        }
+
+        // Enter the app (from welcome screen)
+        function enterApp() {
+            welcomeScreen.classList.add('hidden');
+            setTimeout(() => {
+                appContainer.classList.add('visible');
+            }, 500);
+        }
+
+        // Initialize the app when DOM is loaded
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
